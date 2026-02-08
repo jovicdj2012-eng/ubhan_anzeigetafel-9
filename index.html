@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Wiener Linien Live Monitor</title>
+
+<style>
+body {
+    margin: 0;
+    background: #111;
+    font-family: Arial, sans-serif;
+    color: white;
+}
+
+.container {
+    width: 900px; /* breiter */
+    margin: auto;
+    padding: 20px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.weather {
+    background: #222;
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-size: 20px;
+}
+
+.clock {
+    background: #222;
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.title {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.title h1 {
+    margin: 0;
+    font-size: 36px;
+}
+
+.title h2 {
+    margin: 5px 0 0 0;
+    font-weight: normal;
+    font-size: 22px;
+}
+
+.panel {
+    background: #2b2b2b;
+    border-radius: 15px;
+    padding: 25px;
+}
+
+.header-line {
+    font-size: 26px;
+    margin-bottom: 18px;
+    font-weight: bold;
+}
+
+.departure {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px;
+    border-bottom: 1px solid #444;
+}
+
+.line-box {
+    background: #d60000;
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 22px;
+}
+
+.minutes {
+    color: orange;
+    font-size: 32px;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="topbar">
+        <div class="weather" id="weather">Wetter lädt…</div>
+        <div class="clock" id="clock">--:--</div>
+    </div>
+
+    <div class="title">
+        <h1>Wiener Linien</h1>
+        <h2>U1 Oberlaa</h2>
+    </div>
+
+    <div class="panel">
+        <div class="header-line">Nächste Abfahrten</div>
+
+        <div class="departure">
+            <div class="line-box">U1</div>
+            <div class="minutes" id="t1">lädt…</div>
+        </div>
+
+        <div class="departure">
+            <div class="line-box">U1</div>
+            <div class="minutes" id="t2">lädt…</div>
+        </div>
+
+        <div class="departure">
+            <div class="line-box">U1</div>
+            <div class="minutes" id="t3">lädt…</div>
+        </div>
+
+        <div class="departure">
+            <div class="line-box">U1</div>
+            <div class="minutes" id="t4">lädt…</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// Uhr LIVE
+function updateClock() {
+    const now = new Date();
+    document.getElementById("clock").innerText =
+        now.toLocaleTimeString("de-AT", {hour: "2-digit", minute:"2-digit", second:"2-digit"});
+}
+
+// Wetter Wien – alle 5 Minuten
+async function updateWeather() {
+    try {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=48.21&longitude=16.37&current_weather=true";
+        const response = await fetch(url);
+        const data = await response.json();
+        const temp = Math.round(data.current_weather.temperature);
+        document.getElementById("weather").innerText = "Wien " + temp + "°C";
+    } catch {
+        document.getElementById("weather").innerText = "Wetter Fehler";
+    }
+}
+
+// LIVE Wiener Linien
+async function updateTimes() {
+    try {
+        const stopId = "4134"; // Oberlaa
+
+        // funktionierender Proxy (wichtig!)
+        const proxy = "https://corsproxy.io/?";
+        const apiUrl = "https://www.wienerlinien.at/ogd_realtime/monitor?rbl=" + stopId;
+
+        const response = await fetch(proxy + encodeURIComponent(apiUrl));
+        const data = await response.json();
+
+        const departures =
+            data.data.monitors[0].lines[0].departures.departure;
+
+        for (let i = 0; i < 4; i++) {
+            if (departures[i]) {
+                document.getElementById("t"+(i+1)).innerText =
+                    departures[i].departureTime.countdown + " min";
+            } else {
+                document.getElementById("t"+(i+1)).innerText = "–";
+            }
+        }
+    } catch (e) {
+        console.log(e);
+        for (let i = 1; i <= 4; i++) {
+            document.getElementById("t"+i).innerText = "keine Daten";
+        }
+    }
+}
+
+// Start + Intervalle
+updateClock();
+setInterval(updateClock, 1000);
+
+updateWeather();
+setInterval(updateWeather, 300000);
+
+updateTimes();
+setInterval(updateTimes, 10000);
+</script>
+
+</body>
+</html>
